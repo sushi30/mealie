@@ -11,6 +11,7 @@ from fpdf import FPDF
 from fpdf.enums import Align, MethodReturnValue, XPos, YPos
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from mealie.lang.locale_config import LocaleTextDirection
 from mealie.lang.providers import Translator
 from mealie.repos.repository_recipes import RepositoryRecipes
 from mealie.schema.cookbook.cookbook import CookBookOut
@@ -22,6 +23,11 @@ from mealie.services.scraper.cleaner import pretty_print_timedelta
 FONT_DIR = Path(__file__).parents[2] / "assets" / "fonts"
 SANS = "NotoSans"
 SERIF = "NotoSerif"
+SANS_HEBREW = "NotoSansHebrew"
+SERIF_HEBREW = "NotoSerifHebrew"
+
+# Hebrew letters and the presentation forms used for pointed Hebrew.
+HEBREW_RANGES = ((0x0590, 0x05FF), (0xFB1D, 0xFB4F))
 
 INK = (17, 17, 17)
 MUTED = (105, 105, 105)
@@ -57,6 +63,13 @@ class _RecipePdf(FPDF):
     running_title = ""
     show_footer = True
 
+    def get_fallback_font(self, char: str, style: str = "") -> str | None:
+        codepoint = ord(char)
+        if not any(start <= codepoint <= end for start, end in HEBREW_RANGES):
+            return super().get_fallback_font(char, style)
+        family = SERIF_HEBREW if self.font_family.lower() == SERIF.lower() else SANS_HEBREW
+        return f"{family.lower()}{style}"
+
     def footer(self) -> None:
         if not self.show_footer:
             return
@@ -79,10 +92,17 @@ class RecipePdfRenderer:
     image directory.
     """
 
-    def __init__(self, translator: Translator, include_images: bool = True) -> None:
+    def __init__(
+        self,
+        translator: Translator,
+        include_images: bool = True,
+        text_direction: LocaleTextDirection = LocaleTextDirection.LTR,
+    ) -> None:
         self.translator = translator
         self.t = translator.t
         self.include_images = include_images
+        self.rtl = text_direction == LocaleTextDirection.RTL
+        self.align = Align.R if self.rtl else Align.L
 
         pdf = _RecipePdf(format="A4")
         pdf.set_auto_page_break(auto=True, margin=BOTTOM_MM)
@@ -95,6 +115,15 @@ class RecipePdfRenderer:
         pdf.add_font(SANS, style="I", fname=FONT_DIR / "NotoSans-Italic.ttf")
         pdf.add_font(SERIF, style="B", fname=FONT_DIR / "NotoSerif-SemiBold.ttf")
         pdf.add_font(SERIF, style="I", fname=FONT_DIR / "NotoSerif-Italic.ttf")
+        for family, regular, semi_bold in (
+            (SANS_HEBREW, "NotoSansHebrew-Regular.ttf", "NotoSansHebrew-SemiBold.ttf"),
+            (SERIF_HEBREW, "NotoSerifHebrew-Regular.ttf", "NotoSerifHebrew-SemiBold.ttf"),
+        ):
+            for style, fname in (("", regular), ("B", semi_bold), ("I", regular), ("BI", semi_bold)):
+                pdf.add_font(family, style=style, fname=FONT_DIR / fname)
+        # Shaping detects each paragraph's direction, so Hebrew and Latin text both read correctly.
+        pdf.set_text_shaping()
+        pdf.set_fallback_fonts([SANS_HEBREW, SERIF_HEBREW], exact_match=False)
         pdf.set_text_color(*INK)
         self.pdf = pdf
         self._next_recipe_needs_page = True
@@ -146,17 +175,17 @@ class RecipePdfRenderer:
         pdf.add_page()
         pdf.set_y(pdf.h * 0.36)
 
-        self._label(self.t("recipe.pdf.cookbook"))
+        self._label(self.t("recipe.pdf.cookbook"), align=self.align)
         pdf.ln(4)
         pdf.set_font(SERIF, "B", 34)
-        pdf.multi_cell(0, 14, name, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.multi_cell(0, 14, name, align=self.align, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         pdf.ln(5)
         self._rule(width=24, color=ACCENT, thickness=0.8)
         if description:
             pdf.ln(7)
             pdf.set_font(SERIF, "I", 13)
             pdf.set_text_color(*MUTED)
-            pdf.multi_cell(pdf.epw * 0.8, 6.5, description, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            pdf.multi_cell(pdf.epw * 0.8, 6.5, description, align=self.align, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
             pdf.set_text_color(*INK)
 
     def _toc_rows_per_page(self) -> tuple[int, int]:
@@ -244,7 +273,7 @@ class RecipePdfRenderer:
         pdf.start_section(recipe.name)
 
         pdf.set_font(SERIF, "B", 24)
-        pdf.multi_cell(0, 10.5, recipe.name, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.multi_cell(0, 10.5, recipe.name, align=self.align, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         pdf.ln(2.5)
         self._meta(recipe)
         pdf.ln(5)
@@ -255,7 +284,7 @@ class RecipePdfRenderer:
         if recipe.description:
             pdf.set_font(SERIF, "I", 11)
             pdf.set_text_color(*MUTED)
-            pdf.multi_cell(0, 5.8, recipe.description, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            pdf.multi_cell(0, 5.8, recipe.description, align=self.align, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
             pdf.set_text_color(*INK)
             pdf.ln(6)
 
@@ -274,10 +303,10 @@ class RecipePdfRenderer:
             for note in recipe.notes:
                 if note.title:
                     pdf.set_font(SANS, "B", 9.5)
-                    pdf.multi_cell(0, 5.2, note.title, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+                    pdf.multi_cell(0, 5.2, note.title, align=self.align, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
                 pdf.set_font(SANS, size=9.5)
                 pdf.set_text_color(*MUTED)
-                pdf.multi_cell(0, 5.2, note.text, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+                pdf.multi_cell(0, 5.2, note.text, align=self.align, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
                 pdf.set_text_color(*INK)
                 pdf.ln(2.5)
 
@@ -401,18 +430,20 @@ class RecipePdfRenderer:
                     pdf.ln(INGREDIENT_TITLE_GAP_MM)
                 pdf.set_font(SANS, "B", 9.5)
                 pdf.set_x(x)
-                pdf.multi_cell(width, INGREDIENT_LINE_MM, text, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+                pdf.multi_cell(width, INGREDIENT_LINE_MM, text, align=self.align, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
             else:
                 pdf.set_font(SANS, size=9.5)
                 pdf.set_text_color(*MUTED)
-                pdf.set_x(x)
-                pdf.cell(BULLET_INDENT_MM, INGREDIENT_LINE_MM, "•")
+                pdf.set_x(x + width - BULLET_INDENT_MM if self.rtl else x)
+                pdf.cell(BULLET_INDENT_MM, INGREDIENT_LINE_MM, "•", align=self.align)
+                if self.rtl:
+                    pdf.set_x(x)
                 pdf.set_text_color(*INK)
                 pdf.multi_cell(
                     width - BULLET_INDENT_MM,
                     INGREDIENT_LINE_MM,
                     text,
-                    align=Align.L,
+                    align=self.align,
                     new_x=XPos.LMARGIN,
                     new_y=YPos.NEXT,
                 )
@@ -420,8 +451,9 @@ class RecipePdfRenderer:
 
     def _instructions(self, recipe: RecipeOut) -> None:
         pdf = self.pdf
-        text_x = pdf.l_margin + STEP_GUTTER_MM
         text_width = pdf.epw - STEP_GUTTER_MM
+        number_x = pdf.w - pdf.r_margin - STEP_GUTTER_MM if self.rtl else pdf.l_margin
+        text_x = pdf.l_margin if self.rtl else pdf.l_margin + STEP_GUTTER_MM
 
         for number, step in enumerate(recipe.recipe_instructions, start=1):
             if step.title:
@@ -430,7 +462,7 @@ class RecipePdfRenderer:
                     pdf.add_page()
                 pdf.ln(1.5)
                 pdf.set_font(SERIF, "B", 12)
-                pdf.multi_cell(0, 6, step.title, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+                pdf.multi_cell(0, 6, step.title, align=self.align, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
                 pdf.ln(1.5)
 
             if pdf.will_page_break(12):
@@ -439,21 +471,21 @@ class RecipePdfRenderer:
             top = pdf.get_y()
             pdf.set_font(SERIF, "B", 13)
             pdf.set_text_color(*ACCENT)
-            pdf.set_xy(pdf.l_margin, top - 0.6)
-            pdf.cell(STEP_GUTTER_MM, 6, str(number))
+            pdf.set_xy(number_x, top - 0.6)
+            pdf.cell(STEP_GUTTER_MM, 6, str(number), align=self.align)
             pdf.set_text_color(*INK)
 
             pdf.set_xy(text_x, top)
             if step.summary:
                 pdf.set_font(SANS, "B", 10)
-                pdf.multi_cell(text_width, 5.4, step.summary, align=Align.L, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+                pdf.multi_cell(text_width, 5.4, step.summary, align=self.align, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
                 pdf.set_x(text_x)
             pdf.set_font(SANS, size=10)
             pdf.multi_cell(
                 text_width,
                 5.4,
                 self._strip_step_number(step.text, number),
-                align=Align.L,
+                align=self.align,
                 new_x=XPos.LMARGIN,
                 new_y=YPos.NEXT,
             )
@@ -472,7 +504,7 @@ class RecipePdfRenderer:
         # Keep a heading with at least a few lines of what follows it.
         if pdf.will_page_break(24):
             pdf.add_page()
-        self._label(text, size=8, color=ACCENT, spacing=1.4, height=5)
+        self._label(text, size=8, color=ACCENT, spacing=1.4, height=5, align=self.align)
         pdf.ln(5.5)
         self._rule()
         pdf.ln(3.5)
@@ -485,12 +517,13 @@ class RecipePdfRenderer:
         size: float = 7,
         color: tuple[int, int, int] = ACCENT,
         spacing: float = 0.8,
+        align: Align = Align.L,
     ) -> None:
         pdf = self.pdf
         pdf.set_font(SANS, "B", size)
         pdf.set_char_spacing(spacing)
         pdf.set_text_color(*color)
-        pdf.cell(width, height, text.upper())
+        pdf.cell(width, height, text.upper(), align=align)
         pdf.set_char_spacing(0)
         pdf.set_text_color(*INK)
 
