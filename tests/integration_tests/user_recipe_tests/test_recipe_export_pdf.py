@@ -1,4 +1,8 @@
+from io import BytesIO
+
+import pytest
 from fastapi.testclient import TestClient
+from pypdf import PdfReader
 
 from mealie.schema.cookbook.cookbook import CookBookSave
 from mealie.schema.recipe.recipe import RecipeDraft, RecipeOut
@@ -15,6 +19,10 @@ def _pdf_titles_match(content: bytes, name: str) -> bool:
     # fpdf2 writes outline (bookmark) titles as uncompressed PDF strings, so recipe names show up
     # verbatim in the file when they are ASCII.
     return f"({name})".encode() in content
+
+
+def _pdf_text(content: bytes) -> str:
+    return "\n".join(page.extract_text() for page in PdfReader(BytesIO(content)).pages)
 
 
 def _create_recipe(user: TestUser, name: str, extra_ingredients: int = 0) -> RecipeOut:
@@ -135,3 +143,43 @@ def test_get_empty_cookbook_as_pdf(api_client: TestClient, unique_user: TestUser
 
     assert response.status_code == 200
     assert b"/Count 1" in response.content
+
+
+def _create_hebrew_recipe(user: TestUser) -> RecipeOut:
+    return user.repos.recipes.create(
+        RecipeDraft(
+            user_id=user.user_id,
+            group_id=user.group_id,
+            household_id=user.household_id,
+            name=random_string(),
+            description="קציצות תרד נפלאות",
+            recipe_ingredient=[RecipeIngredient(title="מצרכים", note="3 ביצים ו-250 גרם תרד")],
+            recipe_instructions=[RecipeStep(title="הכנה", text="מערבבים היטב ומטגנים עד להזהבה.")],
+        )
+    )
+
+
+@pytest.mark.parametrize("locale_headers", [{}, {"Accept-Language": "he-IL"}])
+def test_get_recipe_as_pdf_renders_hebrew(
+    api_client: TestClient, unique_user: TestUser, locale_headers: dict[str, str]
+) -> None:
+    recipe = _create_hebrew_recipe(unique_user)
+
+    response = api_client.get(
+        api_routes.recipes_slug_exports_pdf(recipe.slug),
+        headers={**unique_user.token, **locale_headers},
+    )
+
+    assert response.status_code == 200
+    text = _pdf_text(response.content)
+    for phrase in ("קציצות", "ביצים", "מערבבים"):
+        assert phrase in text
+
+
+def test_get_recipe_as_pdf_keeps_latin_text(api_client: TestClient, unique_user: TestUser) -> None:
+    recipe = _create_recipe(unique_user, random_string())
+
+    response = api_client.get(api_routes.recipes_slug_exports_pdf(recipe.slug), headers=unique_user.token)
+
+    assert response.status_code == 200
+    assert "Heat the cream" in _pdf_text(response.content)
