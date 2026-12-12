@@ -1,0 +1,268 @@
+[
+  {
+    "file": "before-hebrew.png",
+    "variant": "before",
+    "language": "hebrew",
+    "url": "http://localhost:9927/g/home/r/ui-evidence-before-hebrew?edit=true",
+    "viewport_css_pixels": [
+      1500,
+      1100
+    ],
+    "png_pixels": [
+      3000,
+      2200
+    ],
+    "sha256": "49e83e19dea80dc34ba7f67991c57cb2675324c72a95f0e79ca264b27782fa0a",
+    "source_sha256": "d0b7020a21017526f2fb2d0df22913adeb9ba94a43b266bead4be9fcd08db2d9",
+    "ingredient_count": 5,
+    "parsed_food_count": 0,
+    "step_count": 9
+  },
+  {
+    "file": "after-hebrew.png",
+    "variant": "after",
+    "language": "hebrew",
+    "url": "http://localhost:9928/g/home/r/ui-evidence-after-hebrew?edit=true",
+    "viewport_css_pixels": [
+      1500,
+      1100
+    ],
+    "png_pixels": [
+      3000,
+      2200
+    ],
+    "sha256": "148f0180882f2efc6a2a0ba463518b1560dff52be2cd1f284e55499e5a3e40d5",
+    "source_sha256": "d0b7020a21017526f2fb2d0df22913adeb9ba94a43b266bead4be9fcd08db2d9",
+    "ingredient_count": 5,
+    "parsed_food_count": 5,
+    "step_count": 9
+  },
+  {
+    "file": "before-english.png",
+    "variant": "before",
+    "language": "english",
+    "url": "http://localhost:9927/g/home/r/ui-evidence-before-english?edit=true",
+    "viewport_css_pixels": [
+      1500,
+      1100
+    ],
+    "png_pixels": [
+      3000,
+      2200
+    ],
+    "sha256": "6f3beaadbc3b4d2057cae721ab315c554fa6eb45e87d3a14dad07cfea934377d",
+    "source_sha256": "fdb8cae0a5a23d9c0af9b01b920d1dbe131a2d016e38701dc39e16704475b196",
+    "ingredient_count": 3,
+    "parsed_food_count": 0,
+    "step_count": 2
+  },
+  {
+    "file": "after-english.png",
+    "variant": "after",
+    "language": "english",
+    "url": "http://localhost:9928/g/home/r/ui-evidence-after-english?edit=true",
+    "viewport_css_pixels": [
+      1500,
+      1100
+    ],
+    "png_pixels": [
+      3000,
+      2200
+    ],
+    "sha256": "df9d567fbc32fa0b146979f529fa10b645e1737e7a3cd0665607c522264780f2",
+    "source_sha256": "fdb8cae0a5a23d9c0af9b01b920d1dbe131a2d016e38701dc39e16704475b196",
+    "ingredient_count": 3,
+    "parsed_food_count": 3,
+    "step_count": 2
+  },
+  {
+    "file": "before-arabic.png",
+    "variant": "before",
+    "language": "arabic",
+    "url": "http://localhost:9927/g/home/r/ui-evidence-before-arabic?edit=true",
+    "viewport_css_pixels": [
+      1500,
+      1100
+    ],
+    "png_pixels": [
+      3000,
+      2200
+    ],
+    "sha256": "fe8c0c53e790cec4e39c83213ba95081c1af0dca09786ab11ae221d1c5260c4c",
+    "source_sha256": "ac6f8634da3e2c00c803cddc5ff152fd1646b44481cecf9502d9da11096059f1",
+    "ingredient_count": 3,
+    "parsed_food_count": 0,
+    "step_count": 2
+  },
+  {
+    "file": "after-arabic.png",
+    "variant": "after",
+    "language": "arabic",
+    "url": "http://localhost:9928/g/home/r/ui-evidence-after-arabic?edit=true",
+    "viewport_css_pixels": [
+      1500,
+      1100
+    ],
+    "png_pixels": [
+      3000,
+      2200
+    ],
+    "sha256": "c84d4c72bcc3f97d46f15b341bb15263ee0b4790c6ae8d460bb8f0d78c8ab569",
+    "source_sha256": "ac6f8634da3e2c00c803cddc5ff152fd1646b44481cecf9502d9da11096059f1",
+    "ingredient_count": 3,
+    "parsed_food_count": 3,
+    "step_count": 2
+  },
+  {
+    "file": "before-chinese.png",
+    "variant": "before",
+    "language": "chinese",
+    "url": "http://localhost:9927/g/home/r/ui-evidence-before-chinese?edit=true",
+    "viewport_css_pixels": [
+      1500,
+      1100
+    ],
+    "png_pixels": [
+      3000,
+      2200
+    ],
+    "sha256": "e6c24b149b1b8dfe808e00ecb5b6f990f0306475160a726af6bdd1996fdc60b8",
+    "source_sha256": "b082f8bb4b4c5e5c3535910a2d320641bf278d82232e2ee5e52498990b59a6e9",
+    "ingredient_count": 3,
+    "parsed_food_count": 0,
+    "step_count": 2
+  },
+  {
+    "file": "after-chinese.png",
+    "variant": "after",
+    "language": "chinese",
+    "url": "http://localhost:9928/g/home/r/ui-evidence-after-chinese?edit=true",
+    "viewport_css_pixels": [
+      1500,
+      1100
+    ],
+    "png_pixels": [
+      3000,
+      2200
+    ],
+    "sha256": "335eb94628edc151feec30d1e15c152b5015575051790aa2977828918a0103ab",
+    "source_sha256": "b082f8bb4b4c5e5c3535910a2d320641bf278d82232e2ee5e52498990b59a6e9",
+    "ingredient_count": 3,
+    "parsed_food_count": 3,
+    "step_count": 2
+  },
+  {
+    "file": "before-japanese.png",
+    "variant": "before",
+    "language": "japanese",
+    "url": "http://localhost:9927/g/home/r/ui-evidence-before-japanese?edit=true",
+    "viewport_css_pixels": [
+      1500,
+      1100
+    ],
+    "png_pixels": [
+      3000,
+      2200
+    ],
+    "sha256": "caab1188516be649f6de9c8fe085205ef12876e46e5a9678ebddfba0a2899d59",
+    "source_sha256": "be67131eccbeb1d8539430e68cd08bdfa66c2331a26d439a1292782d6944ed0d",
+    "ingredient_count": 3,
+    "parsed_food_count": 0,
+    "step_count": 2
+  },
+  {
+    "file": "after-japanese.png",
+    "variant": "after",
+    "language": "japanese",
+    "url": "http://localhost:9928/g/home/r/ui-evidence-after-japanese?edit=true",
+    "viewport_css_pixels": [
+      1500,
+      1100
+    ],
+    "png_pixels": [
+      3000,
+      2200
+    ],
+    "sha256": "24d5fb181c1a6f0f8f30a178079cb8f3ae16dedfce6a6499800b4200b17a53ac",
+    "source_sha256": "be67131eccbeb1d8539430e68cd08bdfa66c2331a26d439a1292782d6944ed0d",
+    "ingredient_count": 3,
+    "parsed_food_count": 3,
+    "step_count": 2
+  },
+  {
+    "file": "before-korean.png",
+    "variant": "before",
+    "language": "korean",
+    "url": "http://localhost:9927/g/home/r/ui-evidence-before-korean?edit=true",
+    "viewport_css_pixels": [
+      1500,
+      1100
+    ],
+    "png_pixels": [
+      3000,
+      2200
+    ],
+    "sha256": "ab7c5c2fa2a2af0b9d8e62f049df18a756f0684a21af610fc17e14c221cae8bb",
+    "source_sha256": "20cb86cdfaa29d871772b0e6866eddbed6f6c01f15bccc525d75a77ce5eca72a",
+    "ingredient_count": 3,
+    "parsed_food_count": 0,
+    "step_count": 2
+  },
+  {
+    "file": "after-korean.png",
+    "variant": "after",
+    "language": "korean",
+    "url": "http://localhost:9928/g/home/r/ui-evidence-after-korean?edit=true",
+    "viewport_css_pixels": [
+      1500,
+      1100
+    ],
+    "png_pixels": [
+      3000,
+      2200
+    ],
+    "sha256": "d462c4e0f0b7c64b836003d494a1d77e0d20f5037be2eee450e2dca74deb8d4b",
+    "source_sha256": "20cb86cdfaa29d871772b0e6866eddbed6f6c01f15bccc525d75a77ce5eca72a",
+    "ingredient_count": 3,
+    "parsed_food_count": 3,
+    "step_count": 2
+  },
+  {
+    "file": "before-russian.png",
+    "variant": "before",
+    "language": "russian",
+    "url": "http://localhost:9927/g/home/r/ui-evidence-before-russian?edit=true",
+    "viewport_css_pixels": [
+      1500,
+      1100
+    ],
+    "png_pixels": [
+      3000,
+      2200
+    ],
+    "sha256": "dc6dd65c2c5cd6cbc047a486f7cb7fdad9934ba54150cc9dbb01339a88038e0e",
+    "source_sha256": "c508608302f8d3b2b93df25a606267c33fb84819ce8884e473e0bcd55399de9f",
+    "ingredient_count": 3,
+    "parsed_food_count": 0,
+    "step_count": 2
+  },
+  {
+    "file": "after-russian.png",
+    "variant": "after",
+    "language": "russian",
+    "url": "http://localhost:9928/g/home/r/ui-evidence-after-russian?edit=true",
+    "viewport_css_pixels": [
+      1500,
+      1100
+    ],
+    "png_pixels": [
+      3000,
+      2200
+    ],
+    "sha256": "06803320b68e35fae539e43ab2cac41062b0d37d851e09a481ba28dc8c7891d2",
+    "source_sha256": "c508608302f8d3b2b93df25a606267c33fb84819ce8884e473e0bcd55399de9f",
+    "ingredient_count": 3,
+    "parsed_food_count": 3,
+    "step_count": 2
+  }
+]
