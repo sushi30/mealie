@@ -9,6 +9,7 @@ from mealie.schema.recipe.recipe import RecipeDraft, RecipeOut
 from mealie.schema.recipe.recipe_ingredient import RecipeIngredient
 from mealie.schema.recipe.recipe_notes import RecipeNote
 from mealie.schema.recipe.recipe_step import RecipeStep
+from mealie.services.recipe.recipe_pdf_service import RecipePdfRenderer, _is_rtl
 from tests import data
 from tests.utils import api_routes
 from tests.utils.factories import random_string
@@ -183,3 +184,34 @@ def test_get_recipe_as_pdf_keeps_latin_text(api_client: TestClient, unique_user:
 
     assert response.status_code == 200
     assert "Heat the cream" in _pdf_text(response.content)
+
+
+@pytest.mark.parametrize(
+    ("text", "fallback", "expected"),
+    [
+        ("שלום 123!!!", False, True),
+        ("hello שלום hello", True, False),
+        ("123...", True, True),
+        ("abc אבג", False, False),
+    ],
+)
+def test_pdf_direction_counts_strong_characters(text: str, fallback: bool, expected: bool) -> None:
+    assert _is_rtl([text], fallback) is expected
+
+
+def test_hebrew_recipe_uses_rtl_with_english_locale(
+    api_client: TestClient, unique_user: TestUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    recipe = _create_hebrew_recipe(unique_user)
+    directions: list[bool] = []
+    original = RecipePdfRenderer._set_direction
+
+    def record_direction(renderer: RecipePdfRenderer, rtl: bool) -> None:
+        directions.append(rtl)
+        original(renderer, rtl)
+
+    monkeypatch.setattr(RecipePdfRenderer, "_set_direction", record_direction)
+    response = api_client.get(api_routes.recipes_slug_exports_pdf(recipe.slug), headers=unique_user.token)
+
+    assert response.status_code == 200
+    assert directions == [True]

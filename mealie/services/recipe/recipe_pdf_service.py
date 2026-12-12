@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import re
+import unicodedata
 from collections.abc import Iterable, Iterator
 from datetime import timedelta
 from io import BytesIO
@@ -59,6 +60,17 @@ INGREDIENT_GAP_MM = 1.6
 INGREDIENT_TITLE_GAP_MM = 3
 
 
+def _is_rtl(texts: Iterable[str], fallback: bool = False) -> bool:
+    """Choose direction from strong letters; punctuation and numbers do not vote."""
+    rtl = ltr = 0
+    for text in texts:
+        for char in text:
+            direction = unicodedata.bidirectional(char)
+            rtl += direction in ("R", "AL")
+            ltr += direction == "L"
+    return rtl > ltr if rtl != ltr else fallback
+
+
 class _RecipePdf(FPDF):
     running_title = ""
     show_footer = True
@@ -103,6 +115,8 @@ class RecipePdfRenderer:
         self.include_images = include_images
         self.rtl = text_direction == LocaleTextDirection.RTL
         self.align = Align.R if self.rtl else Align.L
+        self._default_rtl = self.rtl
+        self._cookbook_rtl = self.rtl
 
         pdf = _RecipePdf(format="A4")
         pdf.set_auto_page_break(auto=True, margin=BOTTOM_MM)
@@ -133,6 +147,8 @@ class RecipePdfRenderer:
         self, name: str, description: str, recipes: Iterable[RecipeOut], recipe_count: int
     ) -> RecipePdfRenderer:
         pdf = self.pdf
+        self._set_direction(_is_rtl((name, description), self._default_rtl))
+        self._cookbook_rtl = self.rtl
         pdf.set_title(name)
         pdf.running_title = name
         self._cover(name, description)
@@ -185,6 +201,8 @@ class RecipePdfRenderer:
             pdf.ln(7)
             pdf.set_font(SERIF, "I", 13)
             pdf.set_text_color(*MUTED)
+            if self.rtl:
+                pdf.set_x(pdf.l_margin + pdf.epw * 0.2)
             pdf.multi_cell(pdf.epw * 0.8, 6.5, description, align=self.align, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
             pdf.set_text_color(*INK)
 
@@ -199,13 +217,14 @@ class RecipePdfRenderer:
         return 1 + math.ceil((entries - first_page) / other_pages)
 
     def _render_toc(self, pdf: FPDF, outline: list) -> None:
+        self._set_direction(self._cookbook_rtl)
         # Page breaks are done by hand so the ToC fills exactly the pages _toc_pages reserved.
         pdf.set_auto_page_break(False)
         start_page = pdf.page
 
         pdf.set_xy(pdf.l_margin, pdf.t_margin)
         pdf.set_font(SERIF, "B", 26)
-        pdf.cell(0, 12, self.t("recipe.pdf.contents"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.cell(0, 12, self.t("recipe.pdf.contents"), align=self.align, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         pdf.ln(3)
         self._rule(width=24, color=ACCENT, thickness=0.8)
         pdf.set_y(pdf.t_margin + TOC_HEADING_BLOCK_MM)
@@ -236,18 +255,21 @@ class RecipePdfRenderer:
         pdf.set_text_color(*INK)
         title = self._fit(name, title_room)
         title_width = pdf.get_string_width(title) + 1.5
-        pdf.cell(title_width, TOC_ROW_MM, title, link=link)
-
         leader_width = pdf.epw - TOC_PAGE_NUMBER_MM - title_width
         dot = pdf.get_string_width(" .")
+        if self.rtl:
+            pdf.set_text_color(*MUTED)
+            pdf.cell(TOC_PAGE_NUMBER_MM, TOC_ROW_MM, str(page_number), link=link)
+        else:
+            pdf.cell(title_width, TOC_ROW_MM, title, link=link)
         pdf.set_text_color(*RULE)
         pdf.cell(leader_width, TOC_ROW_MM, " ." * int((leader_width - 2) / dot), align="R", link=link)
 
-        pdf.set_text_color(*MUTED)
+        pdf.set_text_color(*(INK if self.rtl else MUTED))
         pdf.cell(
-            TOC_PAGE_NUMBER_MM,
+            title_width if self.rtl else TOC_PAGE_NUMBER_MM,
             TOC_ROW_MM,
-            str(page_number),
+            title if self.rtl else str(page_number),
             align="R",
             link=link,
             new_x=XPos.LMARGIN,
@@ -267,6 +289,14 @@ class RecipePdfRenderer:
 
     def _recipe(self, recipe: RecipeOut) -> None:
         pdf = self.pdf
+        texts = [recipe.name, recipe.description or ""]
+        for ingredient in recipe.recipe_ingredient:
+            texts.extend((ingredient.title or "", ingredient.display or ingredient.original_text or ""))
+        for step in recipe.recipe_instructions:
+            texts.extend((step.title or "", step.summary or "", step.text or ""))
+        for note in recipe.notes:
+            texts.extend((note.title or "", note.text or ""))
+        self._set_direction(_is_rtl(texts, self._default_rtl))
         if self._next_recipe_needs_page:
             pdf.add_page()
         self._next_recipe_needs_page = True
@@ -327,6 +357,7 @@ class RecipePdfRenderer:
 
         pdf = self.pdf
         if items:
+            right_x = pdf.w - pdf.r_margin
             for label, value in items:
                 pdf.set_font(SANS, "B", 7)
                 pdf.set_char_spacing(0.8)
@@ -335,11 +366,22 @@ class RecipePdfRenderer:
                 pdf.set_font(SANS, size=9.5)
                 pdf.set_char_spacing(0)
                 value_width = pdf.get_string_width(value) + 7
-                if pdf.get_x() + label_width + value_width > pdf.w - pdf.r_margin:
+                if (
+                    (right_x - label_width - value_width < pdf.l_margin)
+                    if self.rtl
+                    else (pdf.get_x() + label_width + value_width > pdf.w - pdf.r_margin)
+                ):
                     pdf.ln(6)
+                    right_x = pdf.w - pdf.r_margin
+                if self.rtl:
+                    right_x -= label_width + value_width
+                    pdf.set_x(right_x)
+                    pdf.set_font(SANS, size=9.5)
+                    pdf.cell(value_width, 6, value, align=Align.R)
                 self._label(label_text, width=label_width, height=6, color=MUTED)
-                pdf.set_font(SANS, size=9.5)
-                pdf.cell(value_width, 6, value)
+                if not self.rtl:
+                    pdf.set_font(SANS, size=9.5)
+                    pdf.cell(value_width, 6, value)
             pdf.ln(7)
         self._rule()
 
@@ -386,9 +428,11 @@ class RecipePdfRenderer:
                 if pdf.will_page_break(column_height):
                     pdf.add_page()
                 top = pdf.get_y()
-                self._ingredient_column(rows[:split], pdf.l_margin, column_width)
+                first_x = pdf.l_margin + column_width + COLUMN_GUTTER_MM if self.rtl else pdf.l_margin
+                second_x = pdf.l_margin if self.rtl else pdf.l_margin + column_width + COLUMN_GUTTER_MM
+                self._ingredient_column(rows[:split], first_x, column_width)
                 pdf.set_y(top)
-                self._ingredient_column(rows[split:], pdf.l_margin + column_width + COLUMN_GUTTER_MM, column_width)
+                self._ingredient_column(rows[split:], second_x, column_width)
                 pdf.set_xy(pdf.l_margin, top + column_height)
                 return
 
@@ -499,6 +543,10 @@ class RecipePdfRenderer:
     # ==============================================================================================
     # Shared pieces
 
+    def _set_direction(self, rtl: bool) -> None:
+        self.rtl = rtl
+        self.align = Align.R if rtl else Align.L
+
     def _section_heading(self, text: str) -> None:
         pdf = self.pdf
         # Keep a heading with at least a few lines of what follows it.
@@ -532,7 +580,9 @@ class RecipePdfRenderer:
         y = pdf.get_y()
         pdf.set_draw_color(*color)
         pdf.set_line_width(thickness)
-        pdf.line(pdf.l_margin, y, pdf.l_margin + (width if width is not None else pdf.epw), y)
+        line_width = width if width is not None else pdf.epw
+        x = pdf.w - pdf.r_margin - line_width if self.rtl else pdf.l_margin
+        pdf.line(x, y, x + line_width, y)
 
 
 def render_cookbook_pdf(
