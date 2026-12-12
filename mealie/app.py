@@ -11,9 +11,10 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -26,6 +27,7 @@ from mealie.middleware.locale_context import LocaleContextMiddleware
 from mealie.routes import router, spa, utility_routes
 from mealie.routes.handlers import register_debug_handler
 from mealie.routes.media import media_router
+from mealie.routes.openapi import to_openapi_30
 from mealie.services.scheduler import SchedulerRegistry, SchedulerService, tasks
 
 settings = get_app_settings()
@@ -152,6 +154,17 @@ async def start_scheduler():
     SchedulerRegistry.print_jobs()
 
     await SchedulerService.start()
+
+
+@app.get("/openapi-3.0.json", include_in_schema=False)
+def openapi_30(request: Request) -> JSONResponse:
+    schema = to_openapi_30(app.openapi())
+    root_path = request.scope.get("root_path", "").rstrip("/")
+    if root_path and app.root_path_in_servers:
+        servers = schema.setdefault("servers", [])
+        if all(server["url"] != root_path for server in servers):
+            servers.insert(0, {"url": root_path})
+    return JSONResponse(schema)
 
 
 def api_routers():

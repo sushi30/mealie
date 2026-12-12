@@ -9,6 +9,8 @@ Mealie supports long-live api tokens in the user frontend. These can be created 
 ### Exploring Your Local API
 On your local installation you can access interactive API documentation that provides `curl` examples and expected results. This allows you to easily test and interact with your API to identify places to include your own functionality. You can visit the documentation at `http://<your-mealie-site>/docs` or see the example at the [Demo Site](https://demo.mealie.io/docs).
 
+Clients that require OpenAPI 3.0 can fetch `/openapi-3.0.json`. This document lists all operations in the native `/openapi.json` document. Swagger UI uses the native document. In a split development setup, fetch `/openapi-3.0.json` from the backend port.
+
 ### Meal Plan Ordering
 
 Meal plan entries have a `position` that determines their order within a day, starting at zero. By default, `GET /api/households/mealplans` returns entries ordered by date and then position. Without ordering parameters, both are sorted ascending.
